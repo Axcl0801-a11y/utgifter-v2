@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Utgifter"/>
+<meta name="theme-color" content="#0c0c0f"/>
+<title>Utgifter</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0c0c0f;
+  --s1:#141417;
+  --s2:#1c1c21;
+  --s3:#242429;
+  --b1:rgba(255,255,255,.06);
+  --b2:rgba(255,255,255,.11);
+  --tx:#eeedf5;
+  --tm:#7f7f96;
+  --td:#3e3e52;
+  --ac:#7c6ff7;
+  --ac2:#5de6b8;
+  --err:#f47070;
+  --warn:#f5bc4a;
+  --r:14px;
+  --rs:9px;
+  --sb:env(safe-area-inset-bottom,0px);
+  --st:env(safe-area-inset-top,0px);
+}
+@media(prefers-color-scheme:light){:root{
+  --bg:#f5f4fc;--s1:#fff;--s2:#edeaf8;--s3:#e2dff2;
+  --b1:rgba(0,0,0,.06);--b2:rgba(0,0,0,.11);
+  --tx:#18172a;--tm:#5c5b72;--td:#a0a0b8;
+  --ac:#5a4ef0;--ac2:#1fbe8e;
+}}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;overflow:hidden}
+.shell{width:100%;max-width:430px;margin:0 auto;height:100dvh;height:100svh;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.safe-top{height:var(--st);flex-shrink:0;background:var(--bg)}
+
+/* header */
+.hdr{padding:14px 20px 6px;display:flex;justify-content:space-between;align-items:flex-end;flex-shrink:0}
+.hdr-l{display:flex;flex-direction:column;gap:2px}
+.app-name{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--td)}
+.hdr-date{font-size:11px;color:var(--td);font-variant-numeric:tabular-nums}
+
+/* hero */
+.hero{padding:6px 20px 18px;flex-shrink:0}
+.hero-lbl{font-size:12px;color:var(--tm);margin-bottom:3px}
+.hero-amt{font-size:50px;font-weight:200;letter-spacing:-3px;line-height:1;color:var(--tx)}
+.hero-amt .cur{font-size:19px;font-weight:400;letter-spacing:0;color:var(--tm);margin-right:2px;vertical-align:7px}
+.hero-sub{margin-top:7px;font-size:12px;color:var(--tm)}
+.hero-sub b{color:var(--ac2);font-weight:600}
+
+/* scroll area */
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-bottom:12px}
+.scroll::-webkit-scrollbar{display:none}
+
+/* sections */
+.sec{display:none}.sec.on{display:block}
+
+/* card */
+.card{margin:0 14px 11px;background:var(--s1);border-radius:var(--r);border:1px solid var(--b1);overflow:hidden}
+.card-hd{padding:12px 15px 9px;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--td);border-bottom:1px solid var(--b1)}
+
+/* cat bars */
+.cat-row{display:flex;align-items:center;gap:9px;padding:9px 15px;border-bottom:1px solid var(--b1)}
+.cat-row:last-child{border-bottom:none}
+.cat-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.cat-nm{flex:1;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat-track{width:66px;height:4px;background:var(--s3);border-radius:2px;overflow:hidden;flex-shrink:0}
+.cat-fill{height:100%;border-radius:2px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.cat-amt{font-size:11px;color:var(--tm);min-width:64px;text-align:right;font-variant-numeric:tabular-nums;flex-shrink:0}
+
+/* trend */
+.trend-wrap{padding:13px 15px 15px}
+.trend-bars{display:flex;align-items:flex-end;gap:6px;height:68px}
+.t-col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+.t-bar{width:100%;border-radius:3px 3px 0 0;min-height:3px;transition:height .4s cubic-bezier(.4,0,.2,1)}
+.t-bar.cur{background:var(--ac)}.t-bar.old{background:var(--s3)}
+.t-lbl{font-size:9px;color:var(--td);font-variant-numeric:tabular-nums}
+
+/* expense list */
+.filter-row{display:flex;gap:5px;padding:4px 14px 10px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.filter-row::-webkit-scrollbar{display:none}
+.f-btn{flex-shrink:0;min-height:36px;padding:0 13px;border-radius:18px;font-size:12px;font-family:inherit;border:1px solid var(--b2);background:transparent;color:var(--tm);cursor:pointer;white-space:nowrap;transition:all .15s}
+.f-btn.on{background:var(--s2);color:var(--tx);border-color:var(--ac)}
+.f-btn:active{transform:scale(.95)}
+.exp-list{display:flex;flex-direction:column;padding:0 14px;gap:6px}
+
+/* expense item */
+.ei{position:relative;border-radius:var(--r);overflow:hidden;touch-action:pan-y}
+.ei-hint{position:absolute;inset:0;background:var(--err);display:flex;align-items:center;justify-content:flex-end;padding-right:18px;border-radius:var(--r);opacity:0}
+.ei-hint span{color:#fff;font-size:12px;font-weight:700}
+.ei-inner{display:flex;align-items:center;gap:11px;padding:11px 13px;background:var(--s1);border:1px solid var(--b1);border-radius:var(--r);will-change:transform;min-height:62px}
+.ei-ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;background:var(--s2)}
+.ei-info{flex:1;min-width:0}
+.ei-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ei-meta{font-size:11px;color:var(--td);margin-top:2px}
+.ei-r{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0}
+.ei-amt{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.del{background:none;border:none;color:var(--td);font-size:14px;cursor:pointer;min-width:28px;min-height:28px;display:flex;align-items:center;justify-content:center;border-radius:6px;transition:color .15s}
+.del:active{color:var(--err);background:rgba(244,112,112,.1)}
+
+/* add form */
+.form{padding:2px 14px 0;display:flex;flex-direction:column;gap:11px}
+.fl{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--td);margin-bottom:5px;display:block}
+.fi{width:100%;min-height:48px;padding:12px 13px;background:var(--s1);border:1px solid var(--b2);border-radius:var(--rs);color:var(--tx);font-size:16px;font-family:inherit;outline:none;-webkit-appearance:none;transition:border-color .15s}
+.fi:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(124,111,247,.15)}
+.fi::placeholder{color:var(--td)}
+.fi.err{border-color:var(--err);animation:shake .28s}
+@keyframes shake{0%,100%{transform:translateX(0)}30%{transform:translateX(-5px)}70%{transform:translateX(5px)}}
+.cat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.cb{min-height:46px;padding:9px 10px;background:var(--s1);border:1px solid var(--b1);border-radius:var(--rs);color:var(--tm);font-size:13px;font-family:inherit;cursor:pointer;display:flex;align-items:center;gap:7px;transition:all .15s}
+.cb:active{transform:scale(.96)}
+.cb.on{border-color:var(--ac);background:rgba(124,111,247,.09);color:var(--tx)}
+.add-btn{width:100%;min-height:50px;margin-top:2px;background:var(--ac);border:none;border-radius:var(--rs);color:#fff;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;letter-spacing:.01em;transition:background .15s,transform .1s}
+.add-btn:active{transform:scale(.98)}
+.add-btn:disabled{opacity:.55;cursor:default}
+.data-row{display:flex;gap:7px;margin-top:6px}
+.db{flex:1;min-height:42px;background:var(--s1);border:1px solid var(--b2);border-radius:var(--rs);color:var(--tm);font-size:12px;font-family:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;transition:all .15s}
+.db:active{color:var(--tx);background:var(--s2)}
+input[type=file]{display:none}
+
+/* nav */
+.nav{flex-shrink:0;background:var(--bg);border-top:1px solid var(--b1);display:flex;padding:7px 6px calc(8px + var(--sb));gap:3px}
+.nb{flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:none;border:none;cursor:pointer;border-radius:10px;color:var(--td);font-family:inherit;transition:color .15s,background .15s}
+.nb:active{transform:scale(.93)}
+.nb.on{color:var(--ac)}
+.nb svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.nb-lbl{font-size:10px;font-weight:600}
+
+/* toast */
+.toast{position:fixed;bottom:calc(80px + var(--sb));left:50%;transform:translateX(-50%) translateY(14px);background:var(--s2);border:1px solid var(--b2);border-radius:20px;padding:8px 18px;font-size:13px;font-weight:600;color:var(--tx);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap;z-index:999}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.ok{color:var(--ac2)}.toast.bad{color:var(--err)}
+
+.empty{text-align:center;padding:2.5rem 1rem;color:var(--td);font-size:13px;line-height:2}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="safe-top"></div>
+
+  <div class="hdr">
+    <div class="hdr-l">
+      <span class="app-name">Utgifter</span>
+      <span class="hdr-date" id="hdr-date"></span>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="hero-lbl">Denne måneden</div>
+    <div class="hero-amt"><span class="cur">kr</span><span id="h-val">0</span></div>
+    <div class="hero-sub">Totalt: <b id="h-tot">kr 0</b></div>
+  </div>
+
+  <div class="scroll" id="scroll">
+
+    <!-- Overview -->
+    <div id="s-ov" class="sec on">
+      <div class="card">
+        <div class="card-hd">Etter kategori</div>
+        <div id="cat-rows"></div>
+      </div>
+      <div class="card">
+        <div class="card-hd">Månedlig trend</div>
+        <div class="trend-wrap"><div class="trend-bars" id="t-bars"></div></div>
+      </div>
+    </div>
+
+    <!-- Add -->
+    <div id="s-add" class="sec">
+      <div class="form">
+        <div>
+          <label class="fl" for="i-name">Beskrivelse</label>
+          <input id="i-name" class="fi" type="text" placeholder="f.eks. Dagligvarer, Netflix…" maxlength="80" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next"/>
+        </div>
+        <div>
+          <label class="fl" for="i-amt">Beløp (kr)</label>
+          <input id="i-amt" class="fi" type="number" placeholder="0" min="0" step="1" inputmode="decimal" enterkeyhint="done"/>
+        </div>
+        <div>
+          <label class="fl">Kategori</label>
+          <div class="cat-grid" id="cat-grid"></div>
+        </div>
+        <div>
+          <label class="fl" for="i-date">Dato</label>
+          <input id="i-date" class="fi" type="date"/>
+        </div>
+        <button id="add-btn" class="add-btn" type="button" onclick="doAdd()">Legg til utgift</button>
+        <div class="data-row">
+          <button class="db" onclick="doExport()">↑ Eksporter</button>
+          <label class="db">↓ Importer<input type="file" accept=".json" onchange="doImport(this)"/></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div id="s-hi" class="sec">
+      <div class="filter-row" id="f-row"></div>
+      <div class="exp-list" id="exp-list"></div>
+    </div>
+
+  </div><!-- /scroll -->
+
+  <nav class="nav">
+    <button class="nb on" id="nb-ov" onclick="go('ov')" aria-label="Oversikt">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span class="nb-lbl">Oversikt</span>
+    </button>
+    <button class="nb" id="nb-add" onclick="go('add')" aria-label="Legg til">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      <span class="nb-lbl">Legg til</span>
+    </button>
+    <button class="nb" id="nb-hi" onclick="go('hi')" aria-label="Historikk">
+      <svg viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r=".9" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r=".9" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r=".9" fill="currentColor" stroke="none"/></svg>
+      <span class="nb-lbl">Historikk</span>
+    </button>
+  </nav>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const CATS={
+  food:         {l:'Mat & dagligvarer', i:'🛒', c:'#5de6b8'},
+  transport:    {l:'Transport',         i:'🚌', c:'#60a5fa'},
+  housing:      {l:'Bolig',             i:'🏠', c:'#a78bfa'},
+  clothing:     {l:'Klær',              i:'👗', c:'#f472b6'},
+  subscriptions:{l:'Abonnement',        i:'📱', c:'#fbbf24'},
+  health:       {l:'Helse',             i:'💊', c:'#f87171'},
+  entertainment:{l:'Underholdning',     i:'🎉', c:'#34d399'},
+  other:        {l:'Annet',             i:'📦', c:'#94a3b8'}
+};
+
+// ── Storage (localStorage with fallback) ──
+function load(){
+  try{const d=localStorage.getItem('utg_v2');return d?JSON.parse(d).filter(e=>e&&e.id&&e.name&&e.amount&&e.cat&&e.date):[];}
+  catch{return[];}
+}
+function save(arr){try{localStorage.setItem('utg_v2',JSON.stringify(arr));}catch(e){toast('Lagring feilet','bad');}}
+
+let EX=load();
+
+// ── Helpers ──
+function today(){return new Date().toISOString().split('T')[0];}
+function curMo(){return today().slice(0,7);}
+function moKey(d){return d.slice(0,7);}
+function fmt(n){return 'kr\u00A0'+Math.round(n).toLocaleString('nb-NO');}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+// ── Init ──
+document.getElementById('hdr-date').textContent=new Date().toLocaleDateString('nb-NO',{day:'numeric',month:'long',year:'numeric'});
+document.getElementById('i-date').value=today();
+
+// Build category grid
+const cg=document.getElementById('cat-grid');
+Object.entries(CATS).forEach(([k,c])=>{
+  const b=document.createElement('button');
+  b.className='cb'+(k==='food'?' on':'');
+  b.dataset.cat=k;
+  b.innerHTML=`${c.i} <span>${c.l.split(' ')[0]}</span>`;
+  b.onclick=()=>{
+    document.querySelectorAll('.cb').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-pressed','false');});
+    b.classList.add('on');b.setAttribute('aria-pressed','true');
+  };
+  cg.appendChild(b);
+});
+
+// Seed sample data
+if(!EX.length){
+  const m=today().slice(0,8);
+  const pm=new Date();pm.setMonth(pm.getMonth()-1);
+  const p=pm.toISOString().slice(0,8);
+  const p2=new Date();p2.setMonth(p2.getMonth()-2);
+  const p2s=p2.toISOString().slice(0,8);
+  EX=[
+    {id:1,name:'Rema 1000',amount:487,cat:'food',date:m+'05'},
+    {id:2,name:'Ruter månedskort',amount:845,cat:'transport',date:m+'01'},
+    {id:3,name:'Netflix',amount:149,cat:'subscriptions',date:m+'02'},
+    {id:4,name:'Husleie',amount:12500,cat:'housing',date:m+'01'},
+    {id:5,name:'Kiwi',amount:312,cat:'food',date:m+'09'},
+    {id:6,name:'H&M',amount:695,cat:'clothing',date:m+'03'},
+    {id:7,name:'Meny',amount:523,cat:'food',date:p+'10'},
+    {id:8,name:'Husleie',amount:12500,cat:'housing',date:p+'01'},
+    {id:9,name:'Spotify',amount:109,cat:'subscriptions',date:p+'02'},
+    {id:10,name:'Treningssenter',amount:399,cat:'health',date:p+'05'},
+    {id:11,name:'Husleie',amount:12500,cat:'housing',date:p2s+'01'},
+    {id:12,name:'Dagligvarer',amount:641,cat:'food',date:p2s+'08'},
+    {id:13,name:'Buss',amount:845,cat:'transport',date:p2s+'01'},
+  ];
+  save(EX);
+}
+
+// ── Tab switching ──
+let TAB='ov';
+function go(t){
+  if(TAB===t)return;
+  TAB=t;
+  ['ov','add','hi'].forEach(n=>{
+    document.getElementById('s-'+n).classList.toggle('on',n===t);
+    document.getElementById('nb-'+n).classList.toggle('on',n===t);
+  });
+  document.getElementById('scroll').scrollTo({top:0,behavior:'instant'});
+  renderAll();
+}
+
+// ── Render hero ──
+function renderHero(){
+  const mo=EX.filter(e=>moKey(e.date)===curMo()).reduce((s,e)=>s+e.amount,0);
+  const tot=EX.reduce((s,e)=>s+e.amount,0);
+  document.getElementById('h-val').textContent=Math.round(mo).toLocaleString('nb-NO');
+  document.getElementById('h-tot').textContent=fmt(tot);
+}
+
+// ── Render overview ──
+function renderOverview(){
+  // Category totals
+  const totals={};
+  EX.forEach(e=>{totals[e.cat]=(totals[e.cat]||0)+e.amount;});
+  const sorted=Object.entries(totals).sort((a,b)=>b[1]-a[1]);
+  const max=sorted[0]?.[1]||1;
+  const cr=document.getElementById('cat-rows');
+  if(!sorted.length){cr.innerHTML='<div class="empty">Ingen utgifter ennå</div>';return;}
+  cr.innerHTML=sorted.map(([cat,amt])=>{
+    const c=CATS[cat]||CATS.other;
+    const pct=Math.round(amt/max*100);
+    return`<div class="cat-row">
+      <div class="cat-dot" style="background:${c.c}"></div>
+      <div class="cat-nm">${c.i} ${c.l}</div>
+      <div class="cat-track"><div class="cat-fill" style="width:${pct}%;background:${c.c}"></div></div>
+      <div class="cat-amt">${fmt(amt)}</div>
+    </div>`;
+  }).join('');
+
+  // Trend
+  const months=[];
+  for(let i=5;i>=0;i--){
+    const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);
+    const key=d.toISOString().slice(0,7);
+    const lbl=d.toLocaleString('nb-NO',{month:'short'});
+    const tot=EX.filter(e=>moKey(e.date)===key).reduce((s,e)=>s+e.amount,0);
+    months.push({key,lbl,tot});
+  }
+  const maxM=Math.max(...months.map(m=>m.tot),1);
+  document.getElementById('t-bars').innerHTML=months.map(m=>{
+    const h=Math.max(Math.round(m.tot/maxM*60),m.tot>0?5:2);
+    return`<div class="t-col">
+      <div class="t-bar ${m.key===curMo()?'cur':'old'}" style="height:${h}px"></div>
+      <div class="t-lbl">${m.lbl}</div>
+    </div>`;
+  }).join('');
+}
+
+// ── Render history ──
+let HF='all';
+function renderHistory(){
+  const used=[...new Set(EX.map(e=>e.cat))];
+  document.getElementById('f-row').innerHTML=['all',...used].map(k=>{
+    const lbl=k==='all'?'Alle':(CATS[k]?.i+' '+CATS[k]?.l.split(' ')[0]);
+    return`<button class="f-btn${HF===k?' on':''}" onclick="setHF('${k}')">${lbl}</button>`;
+  }).join('');
+
+  const list=HF==='all'?EX:EX.filter(e=>e.cat===HF);
+  const el=document.getElementById('exp-list');
+  if(!list.length){el.innerHTML='<div class="empty">Ingen utgifter ennå.<br>Trykk <b>Legg til</b> for å starte.</div>';return;}
+
+  el.innerHTML=list.map(e=>{
+    const c=CATS[e.cat]||CATS.other;
+    const d=new Date(e.date+'T12:00:00');
+    const dl=d.toLocaleDateString('nb-NO',{day:'numeric',month:'short'});
+    return`<div class="ei" data-id="${e.id}">
+      <div class="ei-hint"><span>Slett</span></div>
+      <div class="ei-inner">
+        <div class="ei-ico">${c.i}</div>
+        <div class="ei-info">
+          <div class="ei-name">${esc(e.name)}</div>
+          <div class="ei-meta">${c.l} · ${dl}</div>
+        </div>
+        <div class="ei-r">
+          <span class="ei-amt">${fmt(e.amount)}</span>
+          <button class="del" onclick="delExp(${e.id})" aria-label="Slett">✕</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  attachSwipe(el);
+}
+
+function setHF(f){HF=f;renderHistory();}
+
+// ── Swipe to delete ──
+function attachSwipe(container){
+  let sx=0,sy=0,tgt=null,dx=0;
+  const THR=80;
+  container.addEventListener('pointerdown',e=>{
+    const ei=e.target.closest('.ei');
+    if(!ei)return;
+    sx=e.clientX;sy=e.clientY;tgt=ei;dx=0;
+    ei.querySelector('.ei-inner').style.transition='none';
+  },{passive:true});
+  container.addEventListener('pointermove',e=>{
+    if(!tgt)return;
+    const dy=Math.abs(e.clientY-sy);
+    dx=e.clientX-sx;
+    if(dy>18&&Math.abs(dx)<18){tgt=null;return;}
+    if(dx>0)return;
+    const inner=tgt.querySelector('.ei-inner');
+    const hint=tgt.querySelector('.ei-hint');
+    inner.style.transform=`translateX(${dx}px)`;
+    hint.style.opacity=Math.min(Math.abs(dx)/THR,1);
+  },{passive:true});
+  const end=async()=>{
+    if(!tgt)return;
+    const ei=tgt;tgt=null;
+    const inner=ei.querySelector('.ei-inner');
+    const hint=ei.querySelector('.ei-hint');
+    if(Math.abs(dx)>=THR){
+      const id=Number(ei.dataset.id);
+      inner.style.transition='transform .22s';inner.style.transform='translateX(-105%)';
+      hint.style.opacity='1';
+      await new Promise(r=>setTimeout(r,200));
+      ei.style.transition='height .2s,opacity .2s,margin .2s';
+      ei.style.height=ei.offsetHeight+'px';
+      requestAnimationFrame(()=>{ei.style.height='0';ei.style.opacity='0';ei.style.marginBottom='0';ei.style.overflow='hidden';});
+      await new Promise(r=>setTimeout(r,220));
+      EX=EX.filter(e=>e.id!==id);save(EX);
+      renderAll();
+    }else{
+      inner.style.transition='transform .18s';inner.style.transform='';
+      hint.style.transition='opacity .18s';hint.style.opacity='0';
+      setTimeout(()=>{inner.style.transition='';hint.style.transition='';},200);
+    }
+    dx=0;
+  };
+  container.addEventListener('pointerup',end,{passive:true});
+  container.addEventListener('pointercancel',end,{passive:true});
+}
+
+// ── Delete ──
+function delExp(id){
+  const ei=document.querySelector(`.ei[data-id="${id}"]`);
+  if(!ei){EX=EX.filter(e=>e.id!==id);save(EX);renderAll();return;}
+  ei.style.transition='height .2s,opacity .2s,margin .2s';
+  ei.style.height=ei.offsetHeight+'px';
+  requestAnimationFrame(()=>{ei.style.height='0';ei.style.opacity='0';ei.style.marginBottom='0';ei.style.overflow='hidden';});
+  setTimeout(()=>{EX=EX.filter(e=>e.id!==id);save(EX);renderAll();},220);
+}
+
+// ── Add expense ──
+function doAdd(){
+  const name=document.getElementById('i-name').value.trim();
+  const amt=parseFloat(document.getElementById('i-amt').value);
+  const date=document.getElementById('i-date').value;
+  const cat=document.querySelector('.cb.on')?.dataset?.cat||'food';
+  if(!name){shake('i-name');return;}
+  if(!amt||amt<=0){shake('i-amt');return;}
+  const btn=document.getElementById('add-btn');
+  btn.disabled=true;btn.textContent='Lagrer…';
+  EX.unshift({id:Date.now(),name:name.slice(0,80),amount:Math.round(amt*100)/100,cat,date});
+  save(EX);
+  document.getElementById('i-name').value='';
+  document.getElementById('i-amt').value='';
+  document.getElementById('i-date').value=today();
+  document.querySelectorAll('.cb').forEach(b=>{b.classList.toggle('on',b.dataset.cat==='food');});
+  btn.disabled=false;btn.textContent='Legg til utgift';
+  toast('Utgift lagt til ✓','ok');
+  go('ov');
+}
+
+function shake(id){
+  const el=document.getElementById(id);
+  el.classList.add('err');el.focus();
+  setTimeout(()=>el.classList.remove('err'),500);
+}
+
+// ── Export / Import ──
+function doExport(){
+  const d={version:1,exportedAt:new Date().toISOString(),expenses:EX};
+  const blob=new Blob([JSON.stringify(d,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;
+  a.download=`utgifter-backup-${today()}.json`;a.click();
+  URL.revokeObjectURL(url);
+  toast('Eksportert ✓','ok');
+}
+function doImport(input){
+  const file=input.files?.[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const d=JSON.parse(e.target.result);
+      if(!Array.isArray(d.expenses))throw new Error();
+      EX=d.expenses;save(EX);renderAll();
+      toast(`Importert ${EX.length} utgifter ✓`,'ok');
+    }catch{toast('Ugyldig fil','bad');}
+    input.value='';
+  };
+  reader.readAsText(file);
+}
+
+// ── Toast ──
+let _tt=null;
+function toast(msg,type=''){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.className='toast on '+(type||'');
+  clearTimeout(_tt);_tt=setTimeout(()=>el.className='toast',2600);
+}
+
+// ── Render all ──
+function renderAll(){
+  renderHero();
+  if(TAB==='ov')renderOverview();
+  if(TAB==='hi')renderHistory();
+}
+
+renderAll();
+</script>
+</body>
+</html>
