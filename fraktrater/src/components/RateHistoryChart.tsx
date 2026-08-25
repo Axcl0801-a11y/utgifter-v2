@@ -11,6 +11,8 @@ import {
 } from "recharts";
 import { formatDate } from "@/lib/labels";
 
+const POLL_INTERVAL_MS = 45_000;
+
 type HistoryPoint = {
   value: number;
   currency: string;
@@ -31,17 +33,25 @@ export function RateHistoryChart({
   useEffect(() => {
     let cancelled = false;
 
-    fetch(`/api/rates/history?groupId=${encodeURIComponent(groupId)}&days=180`)
-      .then((res) => res.json())
-      .then((data) => {
-        if (!cancelled) setPoints(data.rates ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) setError("Kunne ikke hente historikk.");
-      });
+    function load() {
+      fetch(`/api/rates/history?groupId=${encodeURIComponent(groupId)}&days=180`)
+        .then((res) => res.json())
+        .then((data) => {
+          if (!cancelled) setPoints(data.rates ?? []);
+        })
+        .catch(() => {
+          if (!cancelled) setError("Kunne ikke hente historikk.");
+        });
+    }
+
+    load();
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") load();
+    }, POLL_INTERVAL_MS);
 
     return () => {
       cancelled = true;
+      clearInterval(id);
     };
   }, [groupId]);
 
