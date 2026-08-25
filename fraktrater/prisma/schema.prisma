@@ -1,0 +1,88 @@
+// Datamodell iht. "Programmeringsplan: Live fraktrate-dashboard", seksjon 4.
+// Dev: SQLite (zero-config). Prod: bytt provider til "postgresql" og sett
+// DATABASE_URL til en Postgres(+TimescaleDB)-instans, jf. seksjon 3.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Category {
+  DRY_BULK
+  TANK
+  CONTAINER
+}
+
+enum SourceType {
+  MANUAL
+  SCRAPED
+  API
+}
+
+// groups – segmentene (Capesize, VLCC, Container – Asia-Europa, ...)
+model Group {
+  id       String   @id @default(cuid())
+  name     String   @unique
+  category Category
+  unit     String // f.eks. "USD/dag", "USD/tonn", "indekspoeng"
+  active   Boolean  @default(true)
+  minValue Float? // sanity-grense for validering (seksjon 6)
+  maxValue Float?
+
+  rates Rate[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// sources – metadata om hver datakilde
+model Source {
+  id                 String     @id @default(cuid())
+  name               String     @unique
+  url                String?
+  type               SourceType @default(MANUAL)
+  lastSuccessAt      DateTime?
+  status             String     @default("ok") // "ok" | "error" | "unknown"
+  lastError          String?
+
+  rates Rate[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// rates – én rad per registrert rate
+model Rate {
+  id            String   @id @default(cuid())
+  group         Group    @relation(fields: [groupId], references: [id])
+  groupId       String
+  source        Source   @relation(fields: [sourceId], references: [id])
+  sourceId      String
+  value         Float
+  currency      String   @default("USD")
+  fetchedAt     DateTime @default(now()) // hentet_tidspunkt
+  validForDate  DateTime // gyldig_for_dato
+  flagged       Boolean  @default(false) // fanget opp av min/maks-sjekk
+
+  edits RateEdit[]
+
+  createdAt DateTime @default(now())
+
+  @@index([groupId, validForDate])
+}
+
+// rate_edits – logg over manuelle korrigeringer, for sporbarhet
+model RateEdit {
+  id        String   @id @default(cuid())
+  rate      Rate     @relation(fields: [rateId], references: [id])
+  rateId    String
+  editedBy  String
+  reason    String
+  oldValue  Float
+  newValue  Float
+  createdAt DateTime @default(now())
+}
